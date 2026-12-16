@@ -57,6 +57,7 @@ pub struct State {
     window: Arc<Window>,
     render_pipeline: wgpu::RenderPipeline,
     vertex_buffer: wgpu::Buffer,
+    num_vertices: u32,
 }
 
 impl State {
@@ -140,7 +141,9 @@ impl State {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"), // 1.
-                buffers: &[], // 2.
+                buffers: &[
+                    Some(Vertex::desc()),
+                ],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState { // 3.
@@ -182,6 +185,7 @@ impl State {
                 usage: wgpu::BufferUsages::VERTEX,
             }
         );
+        let num_vertices = VERTICES.len() as u32;
 
         Ok(Self {
             surface,
@@ -192,6 +196,7 @@ impl State {
             window,
             render_pipeline,
             vertex_buffer,
+            num_vertices,
         })
     }
 
@@ -264,7 +269,8 @@ impl State {
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
-            render_pass.draw(0..3, 0..1);
+            render_pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
+            render_pass.draw(0..self.num_vertices, 0..1);
         }
 
         // submit will accept anything that implements IntoIter
